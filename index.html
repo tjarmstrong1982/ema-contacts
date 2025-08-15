@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMA and Emergency Contacts</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- D3 and TopoJSON -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+</head>
+<body class="bg-gray-50">
+  <header class="bg-blue-600 text-white py-6">
+    <h1 class="text-3xl font-bold text-center">EMA and Emergency Contacts</h1>
+  </header>
+  <main class="container mx-auto px-4 py-8">
+    <div class="text-center mb-6">
+      <p class="text-lg">Find county-level emergency management agencies and contacts.</p>
+    </div>
+    <div id="map" class="mx-auto relative" style="max-width:960px; height:600px;"></div>
+  </main>
+  <footer class="text-center py-4 text-gray-700">
+    Powered by Armstrong Solutions, exclusively for Early Alert.
+  </footer>
+  <script>
+    const width = 960;
+    const height = 600;
+
+    const svg = d3.select("#map")
+      .append("svg")
+      .attr("viewBox", [0, 0, width, height]);
+
+    const tooltip = d3.select("#map")
+      .append("div")
+      .attr("class", "absolute bg-white border border-gray-300 px-2 py-1 rounded shadow text-sm pointer-events-none")
+      .style("opacity", 0);
+
+    Promise.all([
+      d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json"),
+      d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json")
+    ]).then(([counties, states]) => {
+      const countyFeatures = topojson.feature(counties, counties.objects.counties).features;
+      const stateBorders = topojson.mesh(states, states.objects.states, (a, b) => a !== b);
+
+      const projection = d3.geoAlbersUsa().fitSize([width, height], {type: "FeatureCollection", features: countyFeatures});
+      const path = d3.geoPath(projection);
+
+      svg.append("g")
+        .selectAll("path")
+        .data(countyFeatures)
+        .join("path")
+        .attr("fill", "#E5E7EB")
+        .attr("stroke", "#CCC")
+        .attr("d", path)
+        .on("mouseenter", function(event, d) {
+          const name = d.properties.name || "County";
+          tooltip.style("opacity", 1)
+            .html(name);
+        })
+        .on("mousemove", function(event) {
+          tooltip.style("left", (event.offsetX + 10) + "px")
+                 .style("top", (event.offsetY + 10) + "px");
+        })
+        .on("mouseleave", function() {
+          tooltip.style("opacity", 0);
+        })
+        .on("click", function(event, d) {
+          const name = d.properties.name || "";
+          alert("You clicked " + name + ". County page coming soon!");
+        });
+
+      // Draw state borders
+      svg.append("path")
+        .datum(stateBorders)
+        .attr("fill", "none")
+        .attr("stroke", "#333")
+        .attr("stroke-linejoin", "round")
+        .attr("d", path);
+    });
+  </script>
+</body>
+</html>
